@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BI preditivo de SST – simulação</title>
+<meta name="description" content="Simulação de um BI de segurança do trabalho que calcula a probabilidade de acidente com afastamento a partir das ocorrências e do HHT.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>BI preditivo de SST</h1>
+    <p id="fonte">Carregando dados de demonstração…</p>
+    <div class="loader">
+      <label class="btn file" for="arquivo">Carregar planilha (.xlsx)<input id="arquivo" type="file" accept=".xlsx,.xlsm"></label>
+      <button class="btn ghost" id="btnDemo" type="button" hidden>Voltar aos dados de demonstração</button>
+    </div>
+    <nav aria-label="Seções">
+      <a href="#previsao">Previsão</a>
+      <a href="#indicadores">Indicadores</a>
+      <a href="#ocorrencias">Ocorrências</a>
+      <a href="#cadastro">Cadastrar ocorrência</a>
+      <a href="#hht">HHT</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section data-view="previsao">
+  <div class="grid2">
+    <div class="card hero">
+      <span class="lbl" id="hMes">Próximo mês</span>
+      <div class="big" id="hProb">–</div>
+      <p id="hTxt">de chance de ao menos 1 acidente com afastamento (CAF ou fatal) na <span class="emp">empresa</span>.</p>
+      <p class="rng" id="hRng"></p>
+      <div class="ctl">
+        <label for="pHHT">HHT previsto para o mês
+          <input id="pHHT" type="number" min="0" step="1000" inputmode="numeric">
+        </label>
+        <label for="pRef">TFCA de referência (ano anterior, por milhão de HHT)
+          <input id="pRef" type="number" min="0.01" step="0.01" inputmode="decimal">
+        </label>
+        <label for="pMem">Peso dos meses recentes
+          <select id="pMem">
+            <option value="3">Forte (meia-vida de 3 meses)</option>
+            <option value="6" selected>Médio (meia-vida de 6 meses)</option>
+            <option value="12">Leve (meia-vida de 12 meses)</option>
+            <option value="1e9">Nenhum (todos os meses iguais)</option>
+          </select>
+        </label>
+        <label class="chk" for="pPG4"><input id="pPG4" type="checkbox"> Ajustar pelos eventos de alto potencial (PG4)</label>
+      </div>
+    </div>
+    <div class="card">
+      <h2 id="gTit">Acidentes com afastamento: previstos x ocorridos</h2>
+      <p class="mut small" id="gSub" style="margin:0"></p>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:var(--s1)"></i>CAF ocorridos</span>
+        <span><i class="ln" style="background:var(--s2)"></i>CAF esperados pelo modelo no mês</span>
+      </div>
+      <div class="chartbox">
+        <svg id="graf" role="img" aria-label="Gráfico de acidentes com afastamento ocorridos e previstos por mês"></svg>
+        <div class="tip" id="tip"></div>
+      </div>
+      <details>
+        <summary>Ver os dados do gráfico em tabela</summary>
+        <div class="scroll"><table id="tGraf"></table></div>
+      </details>
+    </div>
+  </div>
+
+  <div class="grid2b">
+    <div class="card">
+      <h2>Onde o risco está maior</h2>
+      <p class="mut small" style="margin:0">Probabilidade de ao menos 1 CAF no próximo mês, por obra, com o HHT do último mês lançado. Obras com pouco HHT puxam para a média da empresa.</p>
+      <div class="rank" id="rank"></div>
+      <p class="mut small" id="semHHT"></p>
+    </div>
+    <div class="card">
+      <h2>Como o número é calculado</h2>
+      <p class="small" style="margin-top:0">O cálculo roda aqui no painel, com fórmula aberta. A IA, no sistema final, só classificaria o texto das ocorrências.</p>
+      <ol class="small" style="padding-left:20px">
+        <li><b>Taxa de partida:</b> a TFCA de referência do ano anterior (campo ao lado), com peso de 1 milhão de HHT.</li>
+        <li><b>Ajuste pelos dados:</b> somam-se os CAF e o HHT de cada mês, com mais peso para os meses recentes (modelo Gamma-Poisson).</li>
+        <li><b>Alto potencial:</b> se a frequência de eventos PG4 dos últimos 3 meses está acima da média do ano, a taxa sobe (até 1,5×); se está abaixo, desce (até 0,67×).</li>
+        <li><b>Probabilidade:</b> chance de ao menos 1 CAF com o HHT previsto para o mês.</li>
+      </ol>
+      <div class="formula" id="fx"></div>
+      <p class="mut small" id="calib"></p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <h2>Qualidade dos dados</h2>
+    <p class="mut small" style="margin:0">Pontos encontrados nos dados carregados.</p>
+    <ul class="alerts small" id="alertas"></ul>
+  </div>
+</section>
+
+<section data-view="indicadores">
+  <div class="bar-row">
+    <label for="iEsc">Dados para o relatório
+      <select id="iEsc" class="inp"></select>
+    </label>
+    <label for="m_tfsa">Meta TFSA<input id="m_tfsa" class="inp" type="number" min="0" step="0.1" style="width:7em"></label>
+    <label for="m_tfca">Meta TFCA<input id="m_tfca" class="inp" type="number" min="0" step="0.1" style="width:7em"></label>
+    <label for="m_tg">Meta TG<input id="m_tg" class="inp" type="number" min="0" step="1" style="width:7em"></label>
+    <p class="mut small" style="margin:0 0 10px">Mesma regra do Dashboard da planilha: no total entram só os registros da <span class="emp">empresa</span>; por obra, todos menos terceiros.</p>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card">
+    <h2>Relatório mensal</h2>
+    <p class="mut small" style="margin:0 0 10px">Taxas por milhão de HHT. Meses sem HHT lançado ficam sem taxa.</p>
+    <div class="scroll"><table id="tMes"></table></div>
+  </div>
+</section>
+
+<section data-view="ocorrencias">
+  <div class="bar-row">
+    <label for="oBusca">Buscar
+      <input id="oBusca" class="inp" type="search" placeholder="Função, atividade, causa…">
+    </label>
+    <label for="oMes">Mês<select id="oMes" class="inp"></select></label>
+    <label for="oObra">Obra<select id="oObra" class="inp"></select></label>
+    <label for="oTipo">Tipo de ocorrência<select id="oTipo" class="inp"></select></label>
+    <button class="btn sec" id="oCsv" type="button">Copiar como CSV</button>
+  </div>
+  <div class="card">
+    <p class="mut small" style="margin-top:0" id="oInfo"></p>
+    <div class="scroll"><table id="tOc" class="stack"></table></div>
+    <div class="pager" id="oPag"></div>
+  </div>
+</section>
+
+<section data-view="cadastro">
+  <form id="fOc" novalidate>
+    <p class="mut small" style="margin:0">Mesmos campos da aba Base_de_Dados. Os campos tracejados são calculados, como as colunas cinzas da planilha. * obrigatório.</p>
+    <fieldset>
+      <legend>Identificação</legend>
+      <div class="fg">
+        <label for="f_data" class="req">Data *<input id="f_data" class="inp" type="date" required></label>
+        <label for="f_obra" class="req">Obra *<select id="f_obra" class="inp" required></select></label>
+        <label for="f_cod">Cod. do Acidente<input id="f_cod" class="inp" type="text"></label>
+        <label for="f_colaborador">Colaborador<input id="f_colaborador" class="inp" type="text" autocomplete="off"></label>
+        <label for="f_sexo">Sexo<select id="f_sexo" class="inp"><option></option><option>M</option><option>F</option></select></label>
+        <label for="f_idade">Idade<input id="f_idade" class="inp" type="number" min="14" max="90"></label>
+        <label for="f_empregador" class="req">Empregador *<select id="f_empregador" class="inp" required></select></label>
+        <label for="f_funcao">Função<input id="f_funcao" class="inp" list="l_funcao"></label>
+        <label for="f_tempoFuncao">Tempo na função<select id="f_tempoFuncao" class="inp"></select></label>
+        <label for="f_gerencia">Gerência<input id="f_gerencia" class="inp" list="l_gerencia"></label>
+        <label for="f_encarregado">Encarregado<input id="f_encarregado" class="inp" type="text" autocomplete="off"></label>
+        <label for="f_comunicado">Comunicado ao Cliente<select id="f_comunicado" class="inp"><option></option><option>SIM</option><option>NÃO</option></select></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Classificação</legend>
+      <div class="fg">
+        <label for="f_tipo" class="req w2">Tipo de Ocorrência *<select id="f_tipo" class="inp" required></select></label>
+        <label for="f_classEmpresa" class="req">Classificação <span class="emp">empresa</span> *<select id="f_classEmpresa" class="inp" required></select></label>
+        <label for="f_pg" class="req">Potencial de Gravidade *<select id="f_pg" class="inp" required><option></option><option>PG1</option><option>PG2</option><option>PG3</option><option>PG4</option><option>MV</option></select></label>
+        <label for="f_rwc">RWC<select id="f_rwc" class="inp"><option>NÃO</option><option>SIM</option></select></label>
+        <label for="f_dano">Dano<select id="f_dano" class="inp"><option>Sem Lesão</option><option>Lesão</option><option>Patrimônio - Veículo</option></select></label>
+        <label for="f_diasAfast">Dias de afastamento<input id="f_diasAfast" class="inp" type="number" min="0" value="0"></label>
+        <label for="f_diasDeb">Dias Debitados<input id="f_diasDeb" class="inp" type="number" min="0" value="0"></label>
+        <label for="f_custo">Custo (R$)<input id="f_custo" class="inp" type="number" min="0" step="0.01" value="0"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Circunstâncias</legend>
+      <div class="fg">
+        <label for="f_horas">Horas de trabalho<input id="f_horas" class="inp" type="time"></label>
+        <label for="f_cidade">Cidade / Canteiro<input id="f_cidade" class="inp" list="l_cidade"></label>
+        <label for="f_etapa">Etapa<input id="f_etapa" class="inp" list="l_etapa"></label>
+        <label for="f_atividade">Atividade<input id="f_atividade" class="inp" list="l_atividade"></label>
+        <label for="f_causa" class="w2">Causa<input id="f_causa" class="inp" list="l_causa"></label>
+        <label for="f_natureza" class="w2">Natureza do Evento<input id="f_natureza" class="inp" list="l_natureza"></label>
+        <label for="f_tipoLesao" class="w2">Tipo da lesão<select id="f_tipoLesao" class="inp"></select></label>
+        <label for="f_parteCorpo">Parte do corpo<select id="f_parteCorpo" class="inp"></select></label>
+        <label for="f_status">Status da análise<select id="f_status" class="inp"><option>Não iniciado</option><option>Em andamento</option><option>Concluído</option></select></label>
+      </div>
+    </fieldset>
+    <fieldset class="calc">
+      <legend>Calculados (colunas cinzas)</legend>
+      <div class="fg">
+        <label for="c_ano">Ano<input id="c_ano" class="inp" readonly tabindex="-1"></label>
+        <label for="c_mes">Mês<input id="c_mes" class="inp" readonly tabindex="-1"></label>
+        <label for="c_dia">Dia da Semana<input id="c_dia" class="inp" readonly tabindex="-1"></label>
+        <label for="c_cli">Classificação Cliente<input id="c_cli" class="inp" readonly tabindex="-1"></label>
+        <label for="c_cls">Classificação<input id="c_cls" class="inp" readonly tabindex="-1"></label>
+        <label for="c_fx">Horas de trabalho (faixa)<input id="c_fx" class="inp" readonly tabindex="-1"></label>
+      </div>
+    </fieldset>
+    <div class="acts">
+      <button class="btn" type="submit">Salvar ocorrência</button>
+      <button class="btn sec" type="reset">Limpar</button>
+      <span class="mut small" id="fMsg" role="status"></span>
+    </div>
+  </form>
+  <datalist id="l_funcao"></datalist><datalist id="l_gerencia"></datalist><datalist id="l_cidade"></datalist>
+  <datalist id="l_etapa"></datalist><datalist id="l_atividade"></datalist><datalist id="l_causa"></datalist><datalist id="l_natureza"></datalist>
+</section>
+
+<section data-view="hht">
+  <form id="fH" novalidate>
+    <fieldset>
+      <legend>Lançar HHT do mês</legend>
+      <p class="mut small" style="margin-top:0">Mesmas colunas da aba Relatórios HHT. Lançar um mês que já existe substitui o valor.</p>
+      <div class="fg">
+        <label for="h_obra" class="req">Obra / CC *<select id="h_obra" class="inp" required></select></label>
+        <label for="h_mes" class="req">Mês *<input id="h_mes" class="inp" type="month" required></label>
+        <label for="h_ef">Efetivo <span class="emp">empresa</span><input id="h_ef" class="inp" type="number" min="0"></label>
+        <label for="h_eft">Efetivo Terceiros<input id="h_eft" class="inp" type="number" min="0"></label>
+        <label for="h_hht" class="req">HHT (<span class="emp">empresa</span>) *<input id="h_hht" class="inp" type="number" min="0" step="0.01" required></label>
+        <label for="h_thht">THHT (treinamento)<input id="h_thht" class="inp" type="number" min="0" step="0.01"></label>
+      </div>
+    </fieldset>
+    <div class="acts">
+      <button class="btn" type="submit">Salvar HHT</button>
+      <span class="mut small" id="hMsg" role="status"></span>
+    </div>
+  </form>
+  <div class="card" style="margin-top:20px">
+    <h2>HHT (<span class="emp">empresa</span>) por obra e mês</h2>
+    <p class="mut small" style="margin:0 0 10px" id="hInfo"></p>
+    <div class="scroll"><table id="tH"></table></div>
+  </div>
+  <div class="acts" style="margin-top:20px">
+    <button class="btn sec" id="reset" type="button">Apagar meus cadastros</button>
+    <span class="mut small">Os cadastros feitos aqui ficam salvos só neste navegador.</span>
+  </div>
+</section>
+
+</main>
+<footer class="wrap"><p class="mut small">BI preditivo de SST · simulação · desenvolvido por CodeDog. Os dados da planilha são lidos só no seu navegador.</p></footer>
+<div class="toast" id="toast" role="status"></div>
+<script src="leitor-planilha.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
