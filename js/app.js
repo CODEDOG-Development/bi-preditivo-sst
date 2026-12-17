@@ -177,12 +177,16 @@ function renderPrevisao() {
     'Nesta base, o ajuste por PG4 ' + (melhorCom ? 'melhorou' : 'piorou') + ' a previsão (erro médio ' + nf(opt.pg4 ? eAtual : eAlt, 2) + ' com ajuste e ' + nf(opt.pg4 ? eAlt : eAtual, 2) + ' sem; menor é melhor). ' +
     'Com poucos eventos por mês a faixa de incerteza é larga: o número serve para comparar meses e obras, não para cravar quando o acidente acontece.';
   const R = rankingObras(opt, M);
-  const mx = Math.max(...R.lista.map(x => x.prob), 0.01);
-  const linhaRk = x =>
-    '<div class="brow"><span>' + (/^\d/.test(x.u) ? 'Obra ' : '') + esc(x.u) + '</span><div class="track"><div class="fill" style="width:' + (x.prob / mx * 82).toFixed(1) + '%"></div><b>' + pct(x.prob) + '</b></div>' +
-    '<small>' + x.caf + ' CAF no período · ' + x.pg4 + ' PG4 nos últimos 3 meses · ' + nf(x.hht) + ' HHT em ' + MESES[M.ult.mi % 12] + '</small></div>';
-  $('rank').innerHTML = R.lista.slice(0, 8).map(linhaRk).join('') +
-    (R.lista.length > 8 ? '<details><summary>Ver as outras ' + (R.lista.length - 8) + ' obras</summary><div class="bars">' + R.lista.slice(8).map(linhaRk).join('') + '</div></details>' : '');
+  // como no slide: as 7 maiores e uma barra para as demais (média delas)
+  const nome = u => (/^\d/.test(u) ? 'Obra ' : '') + u;
+  const topo = R.lista.slice(0, 7), resto = R.lista.slice(7);
+  const barras = topo.map(x => ({ nome: nome(x.u), prob: x.prob, dica: x.caf + ' CAF no período · ' + x.pg4 + ' PG4 nos últimos 3 meses' }));
+  if (resto.length) barras.push({ nome: 'Demais obras', prob: sum(resto, 'prob') / resto.length, dica: 'Média das outras ' + resto.length + ' obras' });
+  const mx = Math.max(...barras.map(x => x.prob), 0.01);
+  $('rank').innerHTML = barras.map(x =>
+    '<div class="brow" title="' + esc(x.dica) + '"><span>' + esc(x.nome) + '</span><div class="track"><div class="fill" style="width:' + (x.prob / mx * 85).toFixed(1) + '%"></div><b>' + pct(x.prob) + '</b></div></div>').join('');
+  $('tRank').innerHTML = '<tr><th>Obra</th><th>Chance de ≥1 CAF</th><th>CAF no período</th><th>PG4 (3 meses)</th><th>HHT em ' + MESES[M.ult.mi % 12] + '</th></tr>' +
+    R.lista.map(x => '<tr><td>' + esc(nome(x.u)) + '</td><td>' + pct(x.prob) + '</td><td>' + x.caf + '</td><td>' + x.pg4 + '</td><td>' + nf(x.hht) + '</td></tr>').join('');
   $('semHHT').textContent = R.sem.length ? 'Sem HHT lançado, fora do ranking: obra ' + R.sem.join(', ') + '.' : '';
 }
 

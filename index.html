@@ -59,47 +59,50 @@
         </div>
 
         <div>
-          <p class="label">Previstos x ocorridos</p>
-          <h2 style="margin-top:6px">Acidentes com afastamento por mês</h2>
-          <p class="mut small" id="gSub" style="margin-top:6px"></p>
-          <div class="controls">
-            <label for="pHHT">HHT previsto para o mês
-              <input id="pHHT" class="inp" type="number" min="0" step="1000" inputmode="numeric" style="width:190px">
-            </label>
-            <label for="pMem">Peso dos meses recentes
-              <select id="pMem" class="inp" style="width:240px">
-                <option value="3">Forte (meia-vida de 3 meses)</option>
-                <option value="6" selected>Médio (meia-vida de 6 meses)</option>
-                <option value="12">Leve (meia-vida de 12 meses)</option>
-                <option value="1e9">Nenhum (meses com o mesmo peso)</option>
-              </select>
-            </label>
-            <label class="check" for="pPG4"><input id="pPG4" type="checkbox"> Ajustar por eventos PG4</label>
-          </div>
-          <div class="legend" aria-hidden="true">
-            <span><i style="background:var(--s1)"></i>CAF ocorridos</span>
-            <span><i class="line" style="background:var(--s2)"></i>CAF esperados pelo modelo</span>
-          </div>
-          <div class="chart">
-            <svg id="graf" role="img" aria-label="Acidentes com afastamento ocorridos e esperados por mês"></svg>
-            <div class="tip" id="tip"></div>
-          </div>
+          <p class="label">Chance de ao menos 1 CAF no próximo mês, por obra</p>
+          <div class="bars" id="rank"></div>
+          <p class="mut small" id="semHHT" style="margin-top:14px"></p>
           <details>
-            <summary>Ver os dados do gráfico em tabela</summary>
-            <div class="scroll"><table id="tGraf"></table></div>
+            <summary>Ver detalhes por obra</summary>
+            <p class="mut small">Usa o HHT do último mês lançado. Obras com pouco HHT puxam para a média da empresa.</p>
+            <div class="scroll"><table id="tRank"></table></div>
           </details>
         </div>
       </div>
 
       <div class="block">
-        <p class="label">Onde o risco está maior</p>
-        <h2 style="margin-top:6px">Chance de ao menos 1 CAF no próximo mês, por obra</h2>
-        <p class="mut small">Usa o HHT do último mês lançado. Obras com pouco HHT puxam para a média da empresa.</p>
-        <div class="bars" id="rank"></div>
-        <p class="mut small" id="semHHT" style="margin-top:12px"></p>
+        <p class="label">Previstos x ocorridos</p>
+        <h2 style="margin-top:6px">Acidentes com afastamento por mês</h2>
+        <p class="mut small" id="gSub" style="margin-top:6px"></p>
+        <div class="controls">
+          <label for="pHHT">HHT previsto para o mês
+            <input id="pHHT" class="inp" type="number" min="0" step="1000" inputmode="numeric" style="width:190px">
+          </label>
+          <label for="pMem">Peso dos meses recentes
+            <select id="pMem" class="inp" style="width:300px">
+              <option value="3">Forte (meia-vida de 3 meses)</option>
+              <option value="6" selected>Médio (meia-vida de 6 meses)</option>
+              <option value="12">Leve (meia-vida de 12 meses)</option>
+              <option value="1e9">Nenhum (meses com o mesmo peso)</option>
+            </select>
+          </label>
+          <label class="check" for="pPG4"><input id="pPG4" type="checkbox"> Ajustar por eventos PG4</label>
+        </div>
+        <div class="legend" aria-hidden="true">
+          <span><i style="background:var(--s1)"></i>CAF ocorridos</span>
+          <span><i class="line" style="background:var(--s2)"></i>CAF esperados pelo modelo</span>
+        </div>
+        <div class="chart">
+          <svg id="graf" role="img" aria-label="Acidentes com afastamento ocorridos e esperados por mês"></svg>
+          <div class="tip" id="tip"></div>
+        </div>
+        <details>
+          <summary>Ver os dados do gráfico em tabela</summary>
+          <div class="scroll"><table id="tGraf"></table></div>
+        </details>
       </div>
 
-      <div class="block two">
+      <div class="block two panels">
         <div>
           <p class="label">Método</p>
           <h2 style="margin-top:6px">Como o número é calculado</h2>

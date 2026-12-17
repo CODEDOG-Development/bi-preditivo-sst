@@ -28,7 +28,7 @@ index.html            estrutura das telas (Previsão, Indicadores, Ocorrências,
 css/style.css         visual: cores, tema claro/escuro, layout responsivo
 js/app.js             regras de cálculo, modelo preditivo, gráficos e formulários
 data/dados.json       ocorrências e HHT fictícios
-assets/               vídeo e imagens das torres (barra lateral e marca d'água)
+assets/               vídeo e imagem das torres (barra lateral)
 tools/gerar_dados.py  script que gera o data/dados.json
 ```
 
